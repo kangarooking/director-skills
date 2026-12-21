@@ -37,6 +37,22 @@
 
 不得假设 Seedance 的输出规格就是最终交付规格；必要时通过后期转码与合成满足要求。
 
+## 帧率验收
+
+当交付规格要求恒定帧率时，在最终导出的文件上检查实际帧间隔。只看播放器显示的帧率或 `r_frame_rate`，可能漏掉变帧率片段。
+
+```sh
+ffprobe -v error -select_streams V:0 -show_entries \
+  stream=r_frame_rate,avg_frame_rate,time_base:frame=best_effort_timestamp_time \
+  -of json final.mp4
+```
+
+用相邻两帧的 `best_effort_timestamp_time` 相减。30 fps 的预期间隔约为 33.33 ms。允许时间戳精度带来的小偏差，按流的 `time_base` 比较。出现两组明显不同的帧间隔时，把对应时间范围记入 QA 报告。缺少帧时间戳时登记为待核对。
+
+用两个本地 FFmpeg 测试片段复验。恒定 30 fps 的样例有 60 帧，间隔均约 33.33 ms。另一个样例在后一秒每隔一帧取样，仍报告 `r_frame_rate=30/1`，但时间戳中出现约 33.33 ms 和 66.67 ms 两组间隔。按恒定 30 fps 交付时，应在剪辑工具中按目标帧率重新导出，再检查导出文件的帧间隔和音画同步。
+
+供稿方为 Ace Data Cloud 团队。 [FFprobe 字段参考](https://ffmpeg.org/ffprobe.html)
+
 ## 交付清单
 
 - 最终成片；
